@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   Bell,
   BookOpen,
@@ -24,7 +24,9 @@ import {
   BarChart3,
   ClipboardList,
   BookMarked,
+  ShieldCheck,
 } from "lucide-react";
+import { can } from "../features/auth";
 
 export default function PrivateLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -33,6 +35,28 @@ export default function PrivateLayout() {
   const [notificationOpen, setNotificationOpen] = useState(false);
 
   const location = useLocation();
+  const navigate = useNavigate();
+  const auth = (() => {
+    try {
+      return JSON.parse(localStorage.getItem("school_auth") || "null");
+    } catch {
+      return null;
+    }
+  })();
+
+  if (!auth) {
+    return <Navigate to="/Login" replace />;
+  }
+
+  const signOut = () => {
+    localStorage.removeItem("school_auth");
+    setProfileOpen(false);
+    navigate("/Login", { replace: true });
+  };
+
+  const role = auth.role || "Student";
+  const displayName = auth.name || role;
+  const initials = displayName.split(" ").map((word) => word[0]).join("").slice(0, 2).toUpperCase();
 
   const navigation = [
     {
@@ -51,23 +75,27 @@ export default function PrivateLayout() {
       items: [
         {
           name: "Students",
-          path: "/students",
+          path: "/Students",
           icon: Users,
+          permission: "students",
         },
         {
           name: "Teachers",
-          path: "/teachers",
+          path: "/Teachers",
           icon: UserRoundCog,
+          permission: "teachers",
         },
         {
           name: "Classes",
           path: "/classes",
           icon: BookOpen,
+          permission: "classes",
         },
         {
           name: "Subjects",
           path: "/subjects",
           icon: BookMarked,
+          permission: "subjects",
         },
       ],
     },
@@ -79,26 +107,31 @@ export default function PrivateLayout() {
           name: "Attendance",
           path: "/attendance",
           icon: ClipboardCheck,
+          permission: "attendance",
         },
         {
           name: "Assignments",
           path: "/assignments",
           icon: ClipboardList,
+          permission: "assignments",
         },
         {
           name: "Examinations",
           path: "/exams",
           icon: FileText,
+          permission: "exams",
         },
         {
           name: "Results",
           path: "/results",
           icon: BarChart3,
+          permission: "results",
         },
         {
           name: "Timetable",
           path: "/timetable",
           icon: CalendarDays,
+          permission: "timetable",
         },
       ],
     },
@@ -107,30 +140,49 @@ export default function PrivateLayout() {
       title: "Administration",
       items: [
         {
+          name: "Roles & Permissions",
+          path: "/roles",
+          icon: ShieldCheck,
+          permission: "settings",
+        },
+        {
           name: "Fees",
           path: "/fees",
           icon: WalletCards,
+          permission: "fees",
         },
         {
           name: "Reports",
           path: "/reports",
           icon: BarChart3,
+          permission: "reports",
         },
         {
           name: "Announcements",
           path: "/announcements",
           icon: Bell,
+          permission: "announcements",
         },
         {
           name: "Messages",
           path: "/messages",
           icon: MessageSquare,
+          permission: "messages",
         },
       ],
     },
   ];
 
-  const currentPage = getCurrentPage(navigation, location.pathname);
+  const visibleNavigation = navigation
+    .map((section) => ({
+      ...section,
+      items: section.items.filter(
+        (item) => !item.permission || can(role, item.permission)
+      ),
+    }))
+    .filter((section) => section.items.length > 0);
+
+  const currentPage = getCurrentPage(visibleNavigation, location.pathname);
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
@@ -237,14 +289,14 @@ export default function PrivateLayout() {
           >
 
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white">
-              SY
+              {initials}
             </div>
 
             {!sidebarCollapsed && (
               <div className="min-w-0">
 
                 <p className="truncate text-sm font-semibold text-slate-800">
-                  School Admin
+                  {displayName}
                 </p>
 
                 <div className="mt-1 flex items-center gap-1.5">
@@ -252,7 +304,7 @@ export default function PrivateLayout() {
                   <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
 
                   <span className="text-[11px] text-slate-400">
-                    Administrator
+                    {role}
                   </span>
 
                 </div>
@@ -270,7 +322,7 @@ export default function PrivateLayout() {
 
         <nav className="flex-1 overflow-y-auto px-3 py-5 scrollbar-thin">
 
-          {navigation.map((section) => (
+          {visibleNavigation.map((section) => (
             <div
               key={section.title}
               className="mb-6 last:mb-0"
@@ -525,17 +577,17 @@ export default function PrivateLayout() {
                 >
 
                   <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-900 text-xs font-bold text-white">
-                    SY
+                    {initials}
                   </div>
 
                   <div className="hidden text-left sm:block">
 
                     <p className="max-w-[120px] truncate text-xs font-semibold text-slate-700">
-                      School Admin
+                      {displayName}
                     </p>
 
                     <p className="text-[10px] text-slate-400">
-                      Administrator
+                      {role}
                     </p>
 
                   </div>
@@ -550,6 +602,11 @@ export default function PrivateLayout() {
                 {profileOpen && (
                   <ProfileDropdown
                     onClose={() => setProfileOpen(false)}
+                    onSignOut={signOut}
+                    displayName={displayName}
+                    role={role}
+                    initials={initials}
+                    email={auth.email}
                   />
                 )}
 
@@ -714,7 +771,7 @@ function NotificationItem({
    PROFILE DROPDOWN
 ============================================================= */
 
-function ProfileDropdown({ onClose }) {
+function ProfileDropdown({ onClose, onSignOut, displayName, role, initials, email }) {
   return (
     <div className="absolute right-0 top-14 z-50 w-64 overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl shadow-slate-900/10">
 
@@ -723,17 +780,20 @@ function ProfileDropdown({ onClose }) {
         <div className="flex items-center gap-3">
 
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-slate-900 text-sm font-bold text-white">
-            SY
+            {initials}
           </div>
 
           <div className="min-w-0">
 
             <p className="truncate text-sm font-bold text-slate-800">
-              School Admin
+              {displayName}
             </p>
 
             <p className="truncate text-xs text-slate-400">
-              admin@school.edu
+              {email || "school account"}
+            </p>
+            <p className="mt-0.5 truncate text-[10px] font-semibold text-sky-600">
+              {role}
             </p>
 
           </div>
@@ -768,7 +828,7 @@ function ProfileDropdown({ onClose }) {
 
         <button
           type="button"
-          onClick={onClose}
+          onClick={onSignOut}
           className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm text-red-500 transition hover:bg-red-50"
         >
           <LogOut size={18} />

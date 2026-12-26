@@ -111,7 +111,7 @@ export default function ResetPassword() {
   if (success) {
     return (
       <SuccessScreen
-        onLogin={() => navigate("/login")}
+        onLogin={() => navigate("/Login")}
       />
     );
   }
@@ -242,7 +242,7 @@ export default function ResetPassword() {
             {/* Back */}
 
             <Link
-              to="/login"
+              to="/Login"
               className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-sky-600"
             >
               <ArrowLeft size={17} />

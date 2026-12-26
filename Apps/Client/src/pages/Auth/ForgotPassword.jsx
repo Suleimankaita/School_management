@@ -175,7 +175,7 @@ export default function ForgotPassword() {
             {/* Back */}
 
             <Link
-              to="/login"
+              to="/Login"
               className="mb-8 inline-flex items-center gap-2 text-sm font-medium text-slate-500 transition hover:text-sky-600"
             >
               <ArrowLeft size={17} />
@@ -349,7 +349,7 @@ export default function ForgotPassword() {
                 </div>
 
                 <Link
-                  to="/login"
+                  to="/Login"
                   className="mt-7 inline-flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-slate-950 px-5 text-sm font-semibold text-white transition hover:bg-sky-600"
                 >
                   Return to sign in

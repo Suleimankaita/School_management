@@ -19,9 +19,10 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [role, setRole] = useState("Administrator");
 
   const [form, setForm] = useState({
-    email: "",
+    email: localStorage.getItem("school_remembered_email") || "",
     password: "",
   });
 
@@ -55,8 +56,18 @@ export default function Login() {
 
     setTimeout(() => {
       setLoading(false);
-
-      // Temporary demo login
+      const session = {
+        email: form.email.trim(),
+        name: role === "Administrator" ? "School Admin" : role,
+        role,
+        signedInAt: new Date().toISOString(),
+      };
+      localStorage.setItem("school_auth", JSON.stringify(session));
+      if (rememberMe) {
+        localStorage.setItem("school_remembered_email", form.email.trim());
+      } else {
+        localStorage.removeItem("school_remembered_email");
+      }
       navigate("/dashboard");
     }, 1200);
   };
@@ -262,7 +273,7 @@ export default function Login() {
                     </label>
 
                     <Link
-                      to="/forgot-password"
+                      to="/ForgotPassword"
                       className="text-xs font-semibold text-sky-600 transition hover:text-sky-700"
                     >
                       Forgot password?
@@ -309,6 +320,26 @@ export default function Login() {
                 </div>
 
                 {/* Remember */}
+                <div>
+                  <p className="mb-2 text-sm font-semibold text-slate-700">Sign in as</p>
+                  <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                    {["Administrator", "Principal", "Teacher", "Student", "Parent"].map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        onClick={() => setRole(option)}
+                        className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
+                          role === option
+                            ? "border-sky-500 bg-sky-50 text-sky-700 ring-2 ring-sky-500/10"
+                            : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
+                        }`}
+                      >
+                        {option}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
                 <div className="flex items-center">
 
                   <label className="flex cursor-pointer items-center gap-3">
